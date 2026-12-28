@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/setup",
+      "destination": "/api/index?r=setup"
+    },
+    {
       "source": "/webhook",
       "destination": "/api/index?r=webhook"
     },
