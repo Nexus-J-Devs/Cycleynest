@@ -8,7 +8,7 @@ import requests
 
 BOT_TOKEN=os.environ.get("CYCLEY_NEST_BOT_TOKEN","")
 WEBHOOK_SECRET=os.environ.get("CYCLEY_NEST_WEBHOOK_SECRET","")
-CRON_SECRET=os.environ.get("CYCLEY_NEST_CRON_SECRET","")
+CRON_SECRET=os.environ.get("CRON_SECRET","")
 APP_URL=os.environ.get("CYCLEY_NEST_APP_URL","").rstrip("/")
 REDIS_URL=os.environ.get("CYCLEY_NEST_REDIS_URL","")
 REDIS_TOKEN=os.environ.get("CYCLEY_NEST_REDIS_TOKEN","")
