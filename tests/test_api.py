@@ -19,12 +19,16 @@ def test_profile_and_cycle_records_are_private_to_authenticated_user():
         status,a=app.rpc(json.dumps({"action":"create_profile","name":"Friend A"}).encode(),"101")
         assert status==200 and a["profile_name"]=="Friend A"
         pid=a["profile_id"]
+        app.rpc(json.dumps({"action":"switch_profile","profile_id":"default"}).encode(),"101")
         app.rpc(json.dumps({"action":"log","date":"2026-12-20"}).encode(),"101")
+        app.rpc(json.dumps({"action":"switch_profile","profile_id":pid}).encode(),"101")
+        app.rpc(json.dumps({"action":"log","date":"2026-12-22"}).encode(),"101")
         status,b=app.rpc(b'{"action":"state"}',"202")
         assert status==200 and b["starts"]==[] and len(b["profiles"])==1
         status,denied=app.rpc(json.dumps({"action":"switch_profile","profile_id":pid}).encode(),"202")
         assert status==404 and denied["error"]=="profile_not_found"
         assert records[101]["profiles"]["default"]["starts"]==["2026-12-20"]
+        assert records[101]["profiles"][pid]["starts"]==["2026-12-22"]
 
 def test_profile_limit_and_duplicate_names():
     d=app._empty_account()

@@ -3,7 +3,7 @@ import hashlib, hmac, json, os, secrets, time
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler
 from statistics import mean
-from urllib.parse import parse_qsl, urlparse
+from urllib.parse import parse_qs, parse_qsl, urlparse
 import requests
 
 BOT_TOKEN=os.environ.get("CYCLEY_NEST_BOT_TOKEN","")
@@ -173,7 +173,7 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors https://web.telegram.org https://telegram.org; base-uri 'self'; form-action 'self'")
         self.end_headers(); self.wfile.write(payload)
     def do_POST(self):
-        route=urlparse(self.path).path.rstrip("/")
+        parsed=urlparse(self.path); route=parse_qs(parsed.query).get("r",[parsed.path.rstrip("/")])[0]
         try:
             size=int(self.headers.get("Content-Length","0"))
             if size>65536: return self._reply(413,json.dumps({"error":"payload_too_large"}))
@@ -182,12 +182,12 @@ class handler(BaseHTTPRequestHandler):
                 status,out=rpc(raw,self.headers.get("X-Init-Data","")); return self._reply(status,json.dumps(out),"application/json; charset=utf-8")
             if route=="/webhook":
                 supplied=self.headers.get("X-Telegram-Bot-Api-Secret-Token","")
-                if WEBHOOK_SECRET and not hmac.compare_digest(supplied,WEBHOOK_SECRET): return self._reply(403,"forbidden","text/plain")
+                if not WEBHOOK_SECRET or not hmac.compare_digest(supplied,WEBHOOK_SECRET): return self._reply(403,"forbidden","text/plain")
                 handle_update(json.loads(raw or b"{}")); return self._reply(200,"ok","text/plain")
             return self._reply(404,"not found","text/plain")
         except Exception: return self._reply(400,json.dumps({"error":"bad_request"}))
     def do_GET(self):
-        route=urlparse(self.path).path.rstrip("/")
+        parsed=urlparse(self.path); route=parse_qs(parsed.query).get("r",[parsed.path.rstrip("/")])[0]
         if route in {"/app","/web"}: return self._reply(200,APP_HTML,"text/html; charset=utf-8")
         if route=="/manifest.webmanifest":
             return self._reply(200,json.dumps({"name":"Cycleynest","short_name":"Cycleynest","start_url":"/web","scope":"/","display":"standalone","background_color":"#fff8fb","theme_color":"#fff7fa"}),"application/manifest+json")
