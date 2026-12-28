@@ -1,0 +1,42 @@
+{
+  "rewrites": [
+    {
+      "source": "/webhook",
+      "destination": "/api/index?r=webhook"
+    },
+    {
+      "source": "/cron",
+      "destination": "/api/index?r=cron"
+    },
+    {
+      "source": "/rpc",
+      "destination": "/api/index?r=rpc"
+    },
+    {
+      "source": "/app",
+      "destination": "/api/index?r=app"
+    },
+    {
+      "source": "/web",
+      "destination": "/api/index?r=web"
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "destination": "/api/index?r=manifest"
+    },
+    {
+      "source": "/sw.js",
+      "destination": "/api/index?r=sw"
+    },
+    {
+      "source": "/healthz",
+      "destination": "/api/index?r=healthz"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/cron",
+      "schedule": "0 8 * * *"
+    }
+  ]
+}
