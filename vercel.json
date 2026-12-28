@@ -1,0 +1,32 @@
+{
+  "rewrites": [
+    {
+      "source": "/webhook",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/rpc",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/app",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/web",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/sw.js",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/healthz",
+      "destination": "/api/index"
+    }
+  ]
+}
