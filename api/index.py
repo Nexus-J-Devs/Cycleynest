@@ -207,6 +207,27 @@ def run_reminders():
         if cursor=="0": break
     return sent
 
+def _route(path):
+    # Vercel rewrites pass "?r=webhook" (no slash); direct requests pass "/webhook".
+    parsed=urlparse(path)
+    route="/"+parse_qs(parsed.query).get("r",[parsed.path])[0].strip("/")
+    return {"/manifest":"/manifest.webmanifest","/sw":"/sw.js"}.get(route,route)
+
+def setup_webhook():
+    # Takes no caller input: only ever registers this app's own URL with its own secret.
+    report={"configured":bool(BOT_TOKEN and WEBHOOK_SECRET and APP_URL),"redis":False,"webhook":False}
+    try: report["redis"]=_redis("PING")=="PONG"
+    except Exception: pass
+    if not report["configured"]: return report
+    api=f"https://api.telegram.org/bot{BOT_TOKEN}/"
+    try:
+        res=requests.post(api+"setWebhook",json={"url":APP_URL+"/webhook","secret_token":WEBHOOK_SECRET,"allowed_updates":["message"]},timeout=8).json()
+        report["webhook"]=bool(res.get("ok")); report["detail"]=res.get("description")
+        info=requests.get(api+"getWebhookInfo",timeout=8).json().get("result",{})
+        for k in ("url","pending_update_count","last_error_message"): report[k]=info.get(k)
+    except Exception: report["detail"]="telegram_request_failed"
+    return report
+
 class handler(BaseHTTPRequestHandler):
     def _reply(self,status,body,ctype="application/json"):
         payload=body if isinstance(body,bytes) else str(body).encode()
@@ -215,7 +236,7 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors https://web.telegram.org https://telegram.org; base-uri 'self'; form-action 'self'")
         self.end_headers(); self.wfile.write(payload)
     def do_POST(self):
-        parsed=urlparse(self.path); route=parse_qs(parsed.query).get("r",[parsed.path.rstrip("/")])[0]
+        route=_route(self.path)
         try:
             size=int(self.headers.get("Content-Length","0"))
             if size>65536: return self._reply(413,json.dumps({"error":"payload_too_large"}))
@@ -229,7 +250,7 @@ class handler(BaseHTTPRequestHandler):
             return self._reply(404,"not found","text/plain")
         except Exception: return self._reply(400,json.dumps({"error":"bad_request"}))
     def do_GET(self):
-        parsed=urlparse(self.path); route=parse_qs(parsed.query).get("r",[parsed.path.rstrip("/")])[0]
+        route=_route(self.path)
         if route in {"/app","/web"}: return self._reply(200,APP_HTML,"text/html; charset=utf-8")
         if route=="/manifest.webmanifest":
             return self._reply(200,json.dumps({"name":"Cycleynest","short_name":"Cycleynest","start_url":"/web","scope":"/","display":"standalone","background_color":"#fff8fb","theme_color":"#fff7fa"}),"application/manifest+json")
@@ -242,5 +263,6 @@ class handler(BaseHTTPRequestHandler):
                 return self._reply(401,"unauthorized","text/plain")
             try: return self._reply(200,json.dumps({"sent":run_reminders()}))
             except Exception: return self._reply(500,json.dumps({"error":"reminder_job_failed"}))
+        if route=="/setup": return self._reply(200,json.dumps(setup_webhook()))
         if route=="/healthz": return self._reply(200,json.dumps({"app":"Cycleynest","status":"ok"}))
         return self._reply(404,"not found","text/plain")
