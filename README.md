@@ -9,7 +9,7 @@ A multi-profile cycle and wellness tracker with a Telegram Mini App and standalo
 - No credentials, tokens, health records, or production data belong in this repository.
 
 ## Separate deployment
-Configure Cycleynest-only environment variables: CYCLEY_NEST_BOT_TOKEN, CYCLEY_NEST_WEBHOOK_SECRET, CYCLEY_NEST_APP_URL, CYCLEY_NEST_REDIS_URL, CYCLEY_NEST_REDIS_TOKEN.
+Configure Cycleynest-only environment variables: CYCLEY_NEST_BOT_TOKEN, CYCLEY_NEST_WEBHOOK_SECRET, CYCLEY_NEST_CRON_SECRET, CYCLEY_NEST_APP_URL, CYCLEY_NEST_REDIS_URL, CYCLEY_NEST_REDIS_TOKEN.
 Use a new Telegram bot and a new Redis database/namespace. Do not reuse OvuTracker credentials, database, Vercel project, or cron settings. Set CYCLEY_NEST_APP_URL to this deployment's HTTPS origin.
 
 ## Local tests

@@ -5,6 +5,10 @@
       "destination": "/api/index?r=webhook"
     },
     {
+      "source": "/cron",
+      "destination": "/api/index?r=cron"
+    },
+    {
       "source": "/rpc",
       "destination": "/api/index?r=rpc"
     },
@@ -27,6 +31,12 @@
     {
       "source": "/healthz",
       "destination": "/api/index?r=healthz"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/cron",
+      "schedule": "0 8 * * *"
     }
   ]
 }

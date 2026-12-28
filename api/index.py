@@ -8,6 +8,7 @@ import requests
 
 BOT_TOKEN=os.environ.get("CYCLEY_NEST_BOT_TOKEN","")
 WEBHOOK_SECRET=os.environ.get("CYCLEY_NEST_WEBHOOK_SECRET","")
+CRON_SECRET=os.environ.get("CYCLEY_NEST_CRON_SECRET","")
 APP_URL=os.environ.get("CYCLEY_NEST_APP_URL","").rstrip("/")
 REDIS_URL=os.environ.get("CYCLEY_NEST_REDIS_URL","")
 REDIS_TOKEN=os.environ.get("CYCLEY_NEST_REDIS_TOKEN","")
@@ -158,12 +159,53 @@ def _send(chat_id,text,keyboard=None):
     requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",json=payload,timeout=8).raise_for_status()
 
 def handle_update(update):
-    msg=update.get("message") or {}; text=str(msg.get("text","")).strip(); chat=(msg.get("chat") or {}).get("id")
-    if not chat: return
+    msg=update.get("message") or {}; text=str(msg.get("text","")).strip()
+    chat=(msg.get("chat") or {}).get("id"); sender=(msg.get("from") or {}).get("id")
+    if not chat or not sender or int(chat)!=int(sender): return
     if text.startswith("/start"):
+        try:
+            uid=int(sender)
+            for _ in range(4):
+                old=_load_raw(uid); account=_decode(old); account["telegram_chat_id"]=int(chat)
+                if _save(uid,old,account): break
+        except Exception:
+            pass
         if APP_URL: _send(chat,"Welcome to Cycleynest. Open your private tracker below.",[[{"text":"Open Cycleynest","web_app":{"url":APP_URL+"/app"}}]])
         else: _send(chat,"Cycleynest is being configured. Please try again shortly.")
     elif text.startswith("/help"): _send(chat,"Open Cycleynest to manage your private cycle profiles.")
+
+def run_reminders():
+    cursor="0"; sent=0
+    while True:
+        result=_redis("SCAN",cursor,"MATCH",KEY_PREFIX+"*","COUNT",100)
+        cursor=str(result[0]); keys=result[1] or []
+        for key in keys:
+            try:
+                raw=_redis("GET",key)
+                if not raw: continue
+                account=_decode(raw); chat=account.get("telegram_chat_id")
+                if not chat: continue
+                for profile in account["profiles"].values():
+                    if not profile.get("remind"): continue
+                    starts=sorted(set(profile.get("starts") or []))
+                    if not starts: continue
+                    gaps=[]
+                    for a,b in zip(starts,starts[1:]):
+                        n=(date.fromisoformat(b)-date.fromisoformat(a)).days
+                        if 15<=n<=60: gaps.append(n)
+                    cycle=round(mean(gaps[-6:])) if gaps else int(profile.get("cycle_length",28))
+                    days=(date.fromisoformat(starts[-1])+timedelta(days=cycle)-_today()).days
+                    if days in {1,0,-3}:
+                        label=profile.get("name","My Cycle")
+                        msg=("Your next period is estimated for tomorrow." if days==1 else
+                             "Your period is estimated around today." if days==0 else
+                             "Your period may be later than estimated. Cycle dates can vary.")
+                        _send(chat,f"{label}: {msg}")
+                        sent+=1
+            except Exception:
+                continue
+        if cursor=="0": break
+    return sent
 
 class handler(BaseHTTPRequestHandler):
     def _reply(self,status,body,ctype="application/json"):
@@ -194,5 +236,11 @@ class handler(BaseHTTPRequestHandler):
         if route=="/sw.js":
             worker="const CACHE='cycleynest-guest-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.add('/web')).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;if(e.request.mode==='navigate')e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(CACHE).then(x=>x.put('/web',c))}return r}).catch(()=>caches.match('/web')))});"
             return self._reply(200,worker,"application/javascript; charset=utf-8")
+        if route=="/cron":
+            auth=self.headers.get("Authorization","")
+            if not CRON_SECRET or not hmac.compare_digest(auth,"Bearer "+CRON_SECRET):
+                return self._reply(401,"unauthorized","text/plain")
+            try: return self._reply(200,json.dumps({"sent":run_reminders()}))
+            except Exception: return self._reply(500,json.dumps({"error":"reminder_job_failed"}))
         if route=="/healthz": return self._reply(200,json.dumps({"app":"Cycleynest","status":"ok"}))
         return self._reply(404,"not found","text/plain")

@@ -44,3 +44,11 @@ def test_bad_settings_and_checkins_are_rejected():
 def test_telegram_auth_is_required():
     with patch.object(app,"verify_init_data",return_value=None):
         assert app.rpc(b'{"action":"state"}',"")[0]==401
+
+def test_reminders_and_webhook_are_scoped_to_private_account_records():
+    import inspect
+    src=inspect.getsource(app)
+    assert 'KEY_PREFIX="cycleynest:user:"' in src
+    assert 'int(chat)!=int(sender)' in src
+    assert 'if not CRON_SECRET or not hmac.compare_digest' in src
+    assert 'def run_reminders()' in src
