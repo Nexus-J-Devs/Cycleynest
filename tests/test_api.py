@@ -80,3 +80,11 @@ def test_export_requires_verified_telegram_user_and_omits_chat_id():
     with patch.object(app,"verify_init_data",return_value=None):
         assert app.rpc(b'{"action":"export"}',"")[0]==401
 
+def test_authenticated_user_can_delete_all_cycleynest_data():
+    with patch.object(app,"verify_init_data",side_effect=int), patch.object(app,"_redis",return_value=1) as redis:
+        status,out=app.rpc(b'{"action":"delete_account"}',"101")
+    assert status==200 and out=={"deleted":True}
+    redis.assert_called_once_with("DEL","cycleynest:user:101")
+    with patch.object(app,"verify_init_data",return_value=None), patch.object(app,"_redis") as redis:
+        assert app.rpc(b'{"action":"delete_account"}',"")[0]==401
+        redis.assert_not_called()
