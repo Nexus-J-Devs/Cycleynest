@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff7fa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Cycleynest</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#fff8fb;--card:#fff;--soft:#f9eaf1;--pink:#d6457a;--plum:#633b55;--text:#382b34;--muted:#8a7480;--line:#f0dce5;--green:#2f7d5b;--mint:#dff1e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,sans-serif;padding-bottom:92px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:var(--soft);color:var(--plum);border-radius:12px;padding:11px 14px;font-weight:700;min-height:44px}
+button:disabled{opacity:.55}
+button.primary{background:var(--pink);color:#fff;width:100%;min-height:52px}
+button.ghost{background:none;color:var(--pink)}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:620px;margin:auto;padding:16px 16px 10px}
+header strong{font-size:22px;color:var(--plum)}
+header select{max-width:50%;border:1px solid var(--line);border-radius:12px;padding:9px;background:var(--card)}
+main{max-width:620px;margin:auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+h2{font-size:19px;color:var(--plum);margin:0 0 8px}
+h3{font-size:15px;color:var(--plum);margin:14px 0 8px}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>.grow{flex:1;min-width:0}
+.ring{width:230px;height:230px;border-radius:50%;margin:4px auto 12px;display:grid;place-items:center;background:var(--soft)}
+.ring>div{width:192px;height:192px;border-radius:50%;background:var(--card);display:grid;place-content:center;text-align:center;padding:12px}
+.ring b{font-size:36px;color:var(--pink);line-height:1.1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--bg);border-radius:14px;padding:11px}
+.stat b{display:block;font-size:18px;color:var(--pink)}
+.stat span{font-size:12px;color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal i{font-style:normal;font-size:11px;color:var(--muted)}
+.cal button{aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:none;color:var(--text);font-weight:500;border:2px solid transparent;position:relative}
+.cal .period{background:var(--pink);color:#fff}
+.cal .expected{border:2px dashed var(--pink);color:var(--pink)}
+.cal .fertile{background:var(--mint);color:var(--green)}
+.cal .ovu{border-color:var(--green)}
+.cal .today{font-weight:900;text-decoration:underline}
+.cal .sel{outline:3px solid var(--plum)}
+.cal .logged::after{content:"";position:absolute;bottom:3px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:currentColor}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips button{background:var(--card);border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;min-height:40px;padding:8px 12px}
+.chips button[aria-pressed=true]{background:var(--soft);border-color:var(--pink);color:#98245a}
+label{display:block;font-size:13px;font-weight:700;color:var(--plum);margin:10px 0 0}
+label input:not([type=checkbox]),label select,textarea{display:block;width:100%;min-width:0;margin-top:5px;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fffafd;font-weight:400}
+.check{display:flex;gap:10px;align-items:center;min-height:40px}
+.check input{width:20px;height:20px;accent-color:var(--pink)}
+.entry{border-bottom:1px solid var(--line);padding:9px 0}
+.entry:last-child{border:0}
+.notice{background:#fff5df;color:#705426;border-radius:13px;padding:11px;font-size:13px;margin-bottom:12px}
+details{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;background:var(--card)}
+summary{font-weight:700;color:var(--plum);cursor:pointer}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--muted);font-size:11px;padding:4px 0}
+nav button span{display:block;font-size:19px}
+nav button[aria-current=true]{color:var(--pink)}
+#message{position:fixed;left:16px;right:16px;bottom:86px;max-width:590px;margin:auto;background:var(--plum);color:#fff;border-radius:13px;padding:12px;z-index:30;text-align:center}
+#gate{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:22px}
+#gate .card{max-width:440px;margin:auto}
+.hidden{display:none!important}
+@media print{nav,header,#message,.noprint{display:none!important}body{background:#fff;padding:0}.card{border-color:#ddd;break-inside:avoid}}
+</style>
+</head>
+<body>
+<section id="gate" class="hidden"></section>
+<header><strong>Cycleynest 🌸</strong><select id="profileSelect" aria-label="Whose cycle" class="hidden"></select></header>
+<div id="message" class="hidden" role="status"></div>
+<main id="view"><p class="muted">Loading your tracker…</p></main>
+<nav id="nav" class="hidden">
+  <button data-act="tab" data-v="today"><span>⌂</span>Today</button>
+  <button data-act="tab" data-v="calendar"><span>▦</span>Calendar</button>
+  <button data-act="tab" data-v="log"><span>＋</span>Log</button>
+  <button data-act="tab" data-v="insights"><span>▥</span>Insights</button>
+  <button data-act="tab" data-v="more"><span>☰</span>More</button>
+</nav>
+<script>
+'use strict';
+const tg=window.Telegram&&window.Telegram.WebApp;
+const $=id=>document.getElementById(id);
+const DAY=86400000;
+const GUEST_MODE=location.pathname.replace(/\/$/,'')==='/web';
+const ms=s=>Date.parse(s+'T00:00:00Z');
+const iso=n=>new Date(n).toISOString().slice(0,10);
+const add=(s,n)=>iso(ms(s)+n*DAY);
+const diff=(a,b)=>Math.round((ms(a)-ms(b))/DAY);
+const fmt=(s,o={day:'numeric',month:'short'})=>new Date(ms(s)).toLocaleDateString('en-GB',{...o,timeZone:'UTC'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const localToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const TZ=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+
+const MOODS={good:'😊 Good',happy:'😄 Happy',calm:'😌 Calm',okay:'🙂 Okay',tired:'😴 Tired',low:'😔 Low',irritable:'😠 Irritable',anxious:'😟 Anxious',stressed:'😣 Stressed'};
+const SYMPTOMS=['cramps','headache','bloating','tenderness','acne','fatigue','nausea','backache','cravings','insomnia','dizziness','diarrhea','constipation','spotting'];
+const FLOW={light:'Light',medium:'Medium',heavy:'Heavy'};
+const DISCHARGE={dry:'Dry',sticky:'Sticky',creamy:'Creamy',eggwhite:'Egg white',unusual:'Unusual'};
+const SEX={none:'No sex',protected:'Protected',unprotected:'Unprotected'};
+const NUMBERS=[['temp','Basal temperature °C',34,42,0.01],['weight','Weight kg',25,300,0.1],['sleep','Sleep hours',0,24,0.5],['water','Glasses of water',0,30,1]];
+const PHASES={
+ menstrual:['Period','Energy may dip. Warmth, gentle movement and iron-rich food can help some people.'],
+ follicular:['Follicular phase','Oestrogen is rising. Many people notice more energy in these days.'],
+ fertile:['Fertile window','Pregnancy is more likely in these days. This estimate is not contraception.'],
+ luteal:['Luteal phase','Bloating, tenderness or mood changes are common before a period.'],
+ late:['Period may be late','Stress, illness, travel or pregnancy can shift a period. Take a test if pregnancy is possible.']};
+const ERRORS={future:'That date is in the future.',too_old:'That date is too far back.',too_close:'You already have a period within 10 days of that date.',no_open_period:'No period started in the 13 days before that date.',invalid_settings:'Cycle must be 20–45 days and period 2–10 days.',invalid_checkin:'Check the numbers you entered.',invalid_profile_name:'Enter a name up to 30 characters.',duplicate_profile_name:'That name is already used.',profile_limit:'You can have up to 12 profiles.',invalid_journal_entry:'Write up to 500 characters.',unauthorized:'Your session expired. Close this window and open it again from Telegram.'};
+
+let S=null,INIT_DATA='',view='today',month=null,selected=null,draft=null;
+let GUEST_DB=null,GUEST_ACCOUNT=null;
+
+/* Calendar-method estimate. Mirrors predict() in api/index.py. */
+function derive(s){
+  const starts=s.starts||[],ends=s.ends||{};
+  const gaps=starts.slice(1).map((x,i)=>diff(x,starts[i])).filter(n=>n>=15&&n<=60).slice(-6);
+  const cycle=gaps.length?Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length+1e-9):s.cycle_length;
+  const lengths=starts.filter(x=>ends[x]).map(x=>diff(ends[x],x)+1).slice(-6);
+  const plen=lengths.length?Math.round(lengths.reduce((a,b)=>a+b,0)/lengths.length):s.period_length;
+  const d={gaps,cycle,plen,spread:gaps.length>1?Math.max(...gaps)-Math.min(...gaps):0,last:starts[starts.length-1]||null};
+  if(!d.last)return d;
+  d.next=add(d.last,cycle);d.days=diff(d.next,s.today);d.day=diff(s.today,d.last)+1;
+  d.ovulation=add(d.next,-14);d.fertileStart=add(d.ovulation,-5);
+  const bleedEnd=ends[d.last]||add(d.last,plen-1);
+  d.phase=s.today<=bleedEnd?'menstrual':d.days<0?'late':s.today>=d.fertileStart&&s.today<=d.ovulation?'fertile':s.today<d.fertileStart?'follicular':'luteal';
+  d.bleeding=!ends[d.last]&&d.day<=10;
+  return d;
+}
+/* What a calendar date is: logged period, predicted period, fertile or ovulation. */
+function mark(date){
+  const d=derive(S),out=[];
+  for(const x of S.starts){const end=S.ends[x]||add(x,d.plen-1);if(date>=x&&date<=end)return['period']}
+  if(!d.last||S.goal==='pregnant')return out;
+  for(let k=0;k<12;k++){
+    const start=add(d.last,k*d.cycle),next=add(start,d.cycle),ov=add(next,-14);
+    if(k&&date>=start&&date<add(start,d.plen))out.push('expected');
+    if(date>=add(ov,-5)&&date<=ov)out.push('fertile');
+    if(date===ov)out.push('ovu');
+  }
+  return out;
+}
+
+/* ---------- storage ---------- */
+const blank=(id,name)=>({id,name,cycle_length:28,period_length:5,goal:'track',onboarded:false,starts:[],ends:{},checkins:[],journal:[]});
+function openGuestDB(){return new Promise((ok,no)=>{const q=indexedDB.open('cycleynest_guest_v1',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('profiles'))q.result.createObjectStore('profiles',{keyPath:'username'})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+function guestGetAll(){return new Promise((ok,no)=>{const q=GUEST_DB.transaction('profiles').objectStore('profiles').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error)})}
+function guestWrite(fn){return new Promise((ok,no)=>{const tx=GUEST_DB.transaction('profiles','readwrite');fn(tx.objectStore('profiles'));tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}
+const guestSave=()=>guestWrite(store=>store.put(GUEST_ACCOUNT));
+const guestProfile=()=>GUEST_ACCOUNT.profiles.find(p=>p.id===GUEST_ACCOUNT.active_profile_id)||GUEST_ACCOUNT.profiles[0];
+function guestState(){
+  const p={...blank('default','My Cycle'),...guestProfile()};
+  p.starts=[...new Set(p.starts)].sort();if(p.starts.length)p.onboarded=true;
+  return{...p,today:localToday(),profile_id:p.id,profile_name:p.name,profiles:GUEST_ACCOUNT.profiles.map(x=>({id:x.id,name:x.name}))};
+}
+const fail=code=>{throw new Error(code)};
+function past(value,limit=1100){const t=localToday();if(!/^\d{4}-\d\d-\d\d$/.test(value||''))fail('invalid_input');if(value>t)fail('future');if(diff(t,value)>limit)fail('too_old');return value}
+function addStart(p,d){if(p.starts.includes(d))return;if(p.starts.some(x=>Math.abs(diff(d,x))<10))fail('too_close');p.starts.push(d);p.starts.sort()}
+function checkName(name,skip){if(!name||name.length>30)fail('invalid_profile_name');if(GUEST_ACCOUNT.profiles.some(x=>x.id!==skip&&x.name.toLowerCase()===name.toLowerCase()))fail('duplicate_profile_name')}
+async function guestRpc(body){
+  const a=body.action;
+  if(a==='state')return guestState();
+  if(a==='create_profile'){const name=String(body.name||'').trim();checkName(name);if(GUEST_ACCOUNT.profiles.length>=12)fail('profile_limit');const item=blank(crypto.randomUUID(),name);GUEST_ACCOUNT.profiles.push(item);GUEST_ACCOUNT.active_profile_id=item.id}
+  else if(a==='switch_profile'){GUEST_ACCOUNT.active_profile_id=body.profile_id}
+  else if(a==='delete_account'){await guestWrite(store=>store.delete(GUEST_ACCOUNT.username));location.reload();return new Promise(()=>{})}
+  else{
+    const p=guestProfile();p.starts=p.starts||[];p.ends=p.ends||{};p.checkins=p.checkins||[];p.journal=p.journal||[];
+    if(a==='rename_profile'){const name=String(body.name||'').trim();checkName(name,p.id);p.name=name}
+    else if(a==='delete_profile'){if(p.id==='default')fail('invalid_input');GUEST_ACCOUNT.profiles=GUEST_ACCOUNT.profiles.filter(x=>x.id!==p.id);GUEST_ACCOUNT.active_profile_id='default'}
+    else if(a==='log'){addStart(p,past(body.date));p.onboarded=true}
+    else if(a==='end_period'){const d=past(body.date),start=p.starts.filter(x=>x<=d).pop();if(!start||diff(d,start)>13)fail('no_open_period');p.ends[start]=d}
+    else if(a==='delete_period'){p.starts=p.starts.filter(x=>x!==body.date);delete p.ends[body.date]}
+    else if(a==='settings'||a==='onboard'){
+      const c=Number(body.cycle_length??p.cycle_length??28),l=Number(body.period_length??p.period_length??5);
+      if(!Number.isInteger(c)||c<20||c>45||!Number.isInteger(l)||l<2||l>10)fail('invalid_settings');
+      if(a==='onboard'&&body.last_period)addStart(p,past(body.last_period,300));
+      p.cycle_length=c;p.period_length=l;p.goal=body.goal||p.goal||'track';if(a==='onboard')p.onboarded=true}
+    else if(a==='checkin'){const d=past(body.date);const old=p.checkins.find(e=>e.date===d)||{};const entry={...old,...body};delete entry.action;delete entry.today;
+      for(const[k,,lo,hi]of NUMBERS){if(entry[k]===''||entry[k]==null){entry[k]=null;continue}const n=Number(entry[k]);if(!(n>=lo&&n<=hi))fail('invalid_checkin');entry[k]=n}
+      p.checkins=p.checkins.filter(e=>e.date!==d).concat(entry).sort((x,y)=>x.date.localeCompare(y.date)).slice(-730)}
+    else if(a==='delete_checkin'){p.checkins=p.checkins.filter(e=>e.date!==body.date)}
+    else if(a==='journal_add'){const note=String(body.text||'').trim();if(!note||note.length>500)fail('invalid_journal_entry');p.journal=p.journal.concat({id:crypto.randomUUID(),date:localToday(),text:note}).slice(-100)}
+    else if(a==='journal_delete'){p.journal=p.journal.filter(e=>e.id!==body.id)}
+    else fail('bad_action');
+  }
+  await guestSave();return guestState();
+}
+async function rpc(body){
+  body={today:localToday(),...body};
+  if(GUEST_MODE)return guestRpc(body);
+  const r=await fetch('/rpc',{method:'POST',headers:{'Content-Type':'application/json','X-Init-Data':INIT_DATA},body:JSON.stringify(body)});
+  const d=await r.json();if(!r.ok)fail(d.error||r.status);return d;
+}
+let noticeTimer;
+function notify(text){const m=$('message');m.textContent=text;m.classList.remove('hidden');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>m.classList.add('hidden'),3500)}
+async function act(body,done){
+  document.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{const result=await rpc(body);if(result.sent){notify(done);return true}S=result;draft=null;render();if(done)notify(done);tg?.HapticFeedback?.notificationOccurred('success');return true}
+  catch(e){notify(ERRORS[e.message]||'We could not save that. Please try again.');return false}
+  finally{document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+
+/* ---------- views ---------- */
+const chips=(name,options,current)=>'<div class="chips">'+Object.entries(options).map(([k,v])=>`<button data-act="pick" data-k="${name}" data-v="${k}" aria-pressed="${Array.isArray(current)?current.includes(k):current===k}">${v}</button>`).join('')+'</div>';
+const stat=(value,label)=>`<div class="stat"><b>${esc(value)}</b><span>${esc(label)}</span></div>`;
+const button=(label,action,value='',cls='')=>`<button class="${cls}" data-act="${action}" data-v="${esc(value)}">${label}</button>`;
+
+function onboarding(){
+  return `<div class="card"><h2>Let's set up ${esc(S.profile_name)}</h2><p class="muted">Four quick answers. You can change them later.</p>
+  <form id="onboardForm"><label>What is your goal?<select name="goal"><option value="track">Track my cycle</option><option value="conceive">Trying to conceive</option><option value="pregnant">I'm pregnant</option></select></label>
+  <label>First day of your last period<input type="date" name="last_period" max="${S.today}"></label><p class="muted">Leave blank if you don't remember.</p>
+  <label>Usual cycle length (days)<input type="number" name="cycle_length" min="20" max="45" value="28" required></label>
+  <label>Usual period length (days)<input type="number" name="period_length" min="2" max="10" value="5" required></label>
+  <p><button class="primary">Start tracking</button></p></form></div>`;
+}
+function todayView(){
+  const d=derive(S),log=S.checkins.find(e=>e.date===S.today);
+  if(!d.last)return `<div class="card"><h2>Log your first period</h2><p class="muted">Predictions start once you add the first day of a period.</p>${button('🩸 My period started today','start',S.today,'primary')}<p>${button('It started on another day','tab','calendar','ghost')}</p></div>`;
+  if(S.goal==='pregnant'){
+    const days=diff(S.today,d.last),week=Math.floor(days/7),due=add(d.last,280);
+    return `<div class="card"><div class="ring"><div><b>Week ${week}</b><span>+ ${days%7} days</span></div></div><div class="stats">${stat(fmt(due,{day:'numeric',month:'short',year:'numeric'}),'Estimated due date')}${stat(week<13?'First':week<27?'Second':'Third','Trimester')}</div><p class="muted">Counted from your last period. A scan gives a better date. See a health professional for antenatal care, and urgently for bleeding or severe pain.</p></div>${button('Log how you feel','tab','log','primary')}`;
+  }
+  const big=d.phase==='menstrual'?'Day '+d.day:d.days>0?d.days+(d.days===1?' day':' days'):d.days===0?'Today':-d.days+(d.days===-1?' day':' days');
+  const sub=d.phase==='menstrual'?'of your period':d.days>0?'until next period':d.days===0?'period expected':'late';
+  const pct=Math.min(100,Math.round(d.day/d.cycle*100));
+  const chance=d.phase==='fertile'?(diff(d.ovulation,S.today)<=2?'High':'Medium'):'Low';
+  return `<div class="card"><div class="ring" style="background:conic-gradient(var(--pink) ${pct}%,var(--soft) 0)"><div><b>${big}</b><span>${sub}</span><span class="muted">Cycle day ${d.day}</span></div></div>
+   <h2>${PHASES[d.phase][0]}</h2><p>${PHASES[d.phase][1]}</p>
+   <div class="stats">${stat(fmt(d.next),'Next period (estimate)')}${stat(fmt(d.ovulation),'Ovulation (estimate)')}${stat(fmt(d.fertileStart)+' – '+fmt(d.ovulation),'Fertile window')}${stat(chance,S.goal==='conceive'?'Chance of conceiving today':'Estimated fertility today')}</div></div>
+   ${d.spread>7?`<div class="notice">Your recent cycles differ by ${d.spread} days, so estimates are less reliable. Consider speaking with a health professional.</div>`:''}
+   <div class="card">${d.bleeding?button('My period ended today','end',S.today,'primary'):button('🩸 My period started today','start',S.today,'primary')}<p class="row">${button(log?"Edit today's log":'Log today','logDate',S.today,'grow')}${button('Calendar','tab','calendar','grow')}</p></div>`;
+}
+function calendarView(){
+  if(!month)month=S.today.slice(0,7);if(!selected)selected=S.today;
+  const[y,m]=month.split('-').map(Number),first=Date.UTC(y,m-1,1),offset=(new Date(first).getUTCDay()+6)%7,total=new Date(Date.UTC(y,m,0)).getUTCDate();
+  let cells=['M','T','W','T','F','S','S'].map(x=>`<i>${x}</i>`).join('')+'<i></i>'.repeat(offset);
+  for(let n=1;n<=total;n++){const date=iso(first+(n-1)*DAY),cls=mark(date);if(date===S.today)cls.push('today');if(date===selected)cls.push('sel');if(S.checkins.some(e=>e.date===date))cls.push('logged');cells+=`<button class="${cls.join(' ')}" data-act="select" data-v="${date}" aria-label="${fmt(date)}">${n}</button>`}
+  const isPast=selected<=S.today,isStart=S.starts.includes(selected),entry=S.checkins.find(e=>e.date===selected);
+  return `<div class="card"><div class="row">${button('‹','month','-1')}<h2 class="grow" style="text-align:center;margin:0">${fmt(month+'-01',{month:'long',year:'numeric'})}</h2>${button('›','month','1')}</div><div class="cal" style="margin-top:12px">${cells}</div>
+   <p class="muted">Solid pink: period · Dashed: expected · Green: fertile · Ringed: ovulation · Dot: logged</p></div>
+   <div class="card"><h2>${fmt(selected,{weekday:'long',day:'numeric',month:'long'})}</h2>${entry?'<p class="muted">'+summary(entry)+'</p>':''}
+   ${isPast?`<div class="row">${isStart?button('Remove period start','removeStart',selected,'grow'):button('Period started','start',selected,'grow')}${button('Period ended','end',selected,'grow')}</div><p>${button('Log symptoms for this day','logDate',selected,'primary')}</p>`:'<p class="muted">Future date. Markings here are estimates.</p>'}</div>`;
+}
+function summary(e){
+  return esc([MOODS[e.mood],e.flow&&'Flow: '+FLOW[e.flow],(e.symptoms||[]).join(', '),e.pain&&'Pain '+e.pain+'/5',DISCHARGE[e.discharge]&&'Discharge: '+DISCHARGE[e.discharge],SEX[e.sex],e.temp&&e.temp+' °C',e.weight&&e.weight+' kg',e.sleep!=null&&e.sleep+' h sleep',e.water!=null&&e.water+' glasses',e.notes].filter(Boolean).join(' · ')||'Nothing recorded');
+}
+function logView(){
+  if(!draft){const date=selected&&selected<=S.today?selected:S.today;const found=S.checkins.find(e=>e.date===date);draft={mood:'',symptoms:[],flow:'',pain:0,discharge:'',sex:'',temp:null,weight:null,sleep:null,water:null,notes:'',...found,date,exists:!!found}}
+  const e=draft;
+  return `<div class="card"><h2>Daily log</h2><label>Date<input type="date" id="logDateInput" max="${S.today}" value="${e.date}"></label>
+  <h3>Period flow</h3>${chips('flow',FLOW,e.flow)}<h3>Mood</h3>${chips('mood',MOODS,e.mood)}
+  <h3>Symptoms</h3>${chips('symptoms',Object.fromEntries(SYMPTOMS.map(x=>[x,x[0].toUpperCase()+x.slice(1)])),e.symptoms)}
+  <h3>Pain</h3>${chips('pain',{0:'None',1:'1',2:'2',3:'3',4:'4',5:'5'},String(e.pain||0))}
+  <h3>Discharge</h3>${chips('discharge',DISCHARGE,e.discharge)}<h3>Sex</h3>${chips('sex',SEX,e.sex)}
+  <div class="stats">${NUMBERS.map(([k,label,lo,hi,step])=>`<label>${label}<input type="number" inputmode="decimal" data-num="${k}" min="${lo}" max="${hi}" step="${step}" value="${e[k]??''}"></label>`).join('')}</div>
+  <label>Notes<textarea id="notes" maxlength="500" rows="3">${esc(e.notes)}</textarea></label>
+  <p>${button('Save log','saveLog','','primary')}</p>${e.exists?button('Delete this log','deleteLog',e.date,'ghost'):''}</div>`;
+}
+function insightsView(){
+  const d=derive(S),counts={},byPhase={},moods={};
+  for(const e of S.checkins){
+    const start=S.starts.filter(x=>x<=e.date).pop();
+    for(const s of e.symptoms||[]){counts[s]=(counts[s]||0)+1;if(start){const day=diff(e.date,start)+1,where=day<=d.plen?'during your period':day>d.cycle-7?'in the week before your period':'mid-cycle';byPhase[s]=byPhase[s]||{};byPhase[s][where]=(byPhase[s][where]||0)+1}}
+    if(e.mood)moods[e.mood]=(moods[e.mood]||0)+1;
+  }
+  const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const patterns=top.filter(([s,n])=>n>1&&byPhase[s]).map(([s,n])=>{const[where,c]=Object.entries(byPhase[s]).sort((a,b)=>b[1]-a[1])[0];return `<div class="entry"><b>${esc(s)}</b>: ${c} of ${n} logs were ${where}.</div>`});
+  const history=S.starts.map((x,i)=>{const next=S.starts[i+1];return `<div class="entry"><b>${fmt(x,{day:'numeric',month:'short',year:'numeric'})}</b><div class="muted">${next?diff(next,x)+'-day cycle':'Current cycle'}${S.ends[x]?' · '+(diff(S.ends[x],x)+1)+'-day period':''}</div></div>`}).reverse().slice(0,12);
+  const trend=(k,unit)=>S.checkins.filter(e=>e[k]!=null).slice(-7).map(e=>`${fmt(e.date)}: ${esc(e[k])}${unit}`).join(' · ');
+  const temps=trend('temp',' °C'),weights=trend('weight',' kg');
+  return `<div class="card"><h2>${esc(S.profile_name)}: cycle report</h2><p class="muted">Generated ${fmt(S.today,{day:'numeric',month:'long',year:'numeric'})}. From your own logs, not a diagnosis.</p><div class="stats">${stat(d.cycle+' days',d.gaps.length?'Average cycle':'Cycle (your setting)')}${stat(d.plen+' days','Period length')}${stat(d.gaps.length>1?d.spread+' days':'–','Cycle variation')}${stat(d.gaps.length<2?'Need 3 periods':d.spread<=7?'Regular':'Irregular','Regularity')}</div></div>
+  <div class="card"><h2>Patterns</h2>${patterns.join('')||'<p class="muted">Log symptoms on a few days to see when they tend to happen.</p>'}
+   ${top.length?'<h3>Most logged symptoms</h3><p>'+top.map(([s,n])=>esc(s)+' ('+n+')').join(', ')+'</p>':''}
+   ${Object.keys(moods).length?'<h3>Moods</h3><p>'+Object.entries(moods).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(MOODS[k]||k)+' ×'+n).join(', ')+'</p>':''}
+   ${temps?'<h3>Temperature</h3><p class="muted">'+temps+'</p>':''}${weights?'<h3>Weight</h3><p class="muted">'+weights+'</p>':''}</div>
+  <div class="card"><h2>Period history</h2>${history.join('')||'<p class="muted">No periods logged yet.</p>'}</div>
+  <div class="card"><h2>Recent logs</h2>${S.checkins.slice(-10).reverse().map(e=>`<div class="entry" data-act="logDate" data-v="${esc(e.date)}"><b>${fmt(e.date)}</b><div class="muted">${summary(e)}</div></div>`).join('')||'<p class="muted">Nothing yet.</p>'}</div>
+  <div class="noprint">${GUEST_MODE?button('Save report as PDF','print','','primary')+'<p>'+button('Download CSV','csv','','ghost')+'</p>':button('Send my data to this chat (CSV)','export','','primary')}</div>`;
+}
+const LEARN=[['What is a menstrual cycle?','It runs from the first day of one period to the day before the next. About 21 to 35 days is typical for adults, and it can vary.'],['The four phases','Period: the womb lining sheds. Follicular: an egg matures. Ovulation: the egg is released. Luteal: the body prepares for a possible pregnancy.'],['Fertile window','Roughly the five days before ovulation and the day of ovulation. Calendar estimates cannot confirm when you ovulate, so never use them as birth control.'],['Temperature and discharge','Resting temperature often rises slightly after ovulation. Clear, stretchy, egg-white discharge often appears around it.'],['Cramps and PMS','Heat, gentle exercise, rest and pharmacy pain relief (follow the label) help many people. Severe pain that stops your day deserves a medical check.'],['Irregular periods','Stress, weight change, illness, breastfeeding, PCOS and thyroid problems can all shift a cycle.'],['When to see a professional','Periods absent for 3 months, soaking a pad every hour or two, bleeding over 7 days, bleeding between periods or after sex, or severe pain. Seek urgent care for heavy bleeding with dizziness, or pain with a positive pregnancy test.']];
+function moreView(){
+  const own=S.profile_id==='default';
+  return `<div class="card"><h2>Goal and cycle</h2><form id="settingsForm"><label>Goal<select name="goal">${[['track','Track my cycle'],['conceive','Trying to conceive'],['pregnant',"I'm pregnant"]].map(([k,v])=>`<option value="${k}" ${S.goal===k?'selected':''}>${v}</option>`).join('')}</select></label>
+  <label>Usual cycle length (days)<input type="number" name="cycle_length" min="20" max="45" value="${S.cycle_length}" required></label><label>Usual period length (days)<input type="number" name="period_length" min="2" max="10" value="${S.period_length}" required></label>
+  ${GUEST_MODE?'':`<h3>Telegram reminders</h3>${[['remind','Period coming, due and late'],['remind_fertile','Fertile window starts'],['remind_log','Daily nudge to log']].map(([k,v])=>`<label class="check"><input type="checkbox" name="${k}" ${S[k]?'checked':''}>${v}</label>`).join('')}<p class="muted">Sent to your chat once a day, around 9am Lagos time.</p>`}
+  <p><button class="primary">Save</button></p></form></div>
+  <div class="card"><h2>Profiles</h2><p class="muted">Track someone else separately. Ask them first.</p><form id="profileForm" class="row"><label class="grow">New profile name<input name="name" maxlength="30" required></label><button>Add</button></form>
+  <p class="row">${button('Rename '+esc(S.profile_name),'rename')}${own?'':button('Delete this profile','deleteProfile','','ghost')}</p></div>
+  <div class="card"><h2>Private journal</h2><form id="journalForm"><textarea name="text" maxlength="500" rows="3" placeholder="Anything you want to remember" required></textarea><p><button>Save note</button></p></form>
+  ${S.journal.slice(-20).reverse().map(j=>`<div class="entry"><b>${fmt(j.date)}</b><div>${esc(j.text)}</div>${button('Delete','deleteNote',j.id,'ghost')}</div>`).join('')}</div>
+  <h3>Learn</h3>${LEARN.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
+  <div class="card"><h2>Privacy and data</h2><p class="muted">${GUEST_MODE?'Guest data stays in this browser. Clearing browser data or losing this device can erase it.':'Your data is tied to your Telegram account. Nobody else using the bot can open it. The app owner controls the database.'}</p>
+  ${GUEST_MODE?button('Download backup (JSON)','backup')+'<label>Restore a backup<input type="file" id="restore" accept="application/json"></label>':''}
+  <p>${button('Delete all my data','wipe','','ghost')}</p></div><div class="notice">Cycleynest gives estimates and general information. It is not a diagnosis or contraception.</div>`;
+}
+const VIEWS={today:todayView,calendar:calendarView,log:logView,insights:insightsView,more:moreView};
+function render(){
+  const select=$('profileSelect');
+  select.classList.toggle('hidden',S.profiles.length<2);
+  select.innerHTML=S.profiles.map(p=>`<option value="${esc(p.id)}" ${p.id===S.profile_id?'selected':''}>${esc(p.name)}</option>`).join('');
+  const setup=!S.onboarded&&view!=='more';
+  $('view').innerHTML=setup?onboarding():VIEWS[view]();
+  $('nav').classList.toggle('hidden',!S.onboarded);
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
+}
+function go(name){view=name;if(name!=='log')draft=null;render();window.scrollTo(0,0)}
+
+/* ---------- events ---------- */
+function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function keepDraft(){if(view!=='log'||!draft)return;document.querySelectorAll('[data-num]').forEach(i=>draft[i.dataset.num]=i.value===''?null:Number(i.value));draft.notes=$('notes').value}
+const ACTIONS={
+  tab:v=>{if(v==='log'){selected=S.today;draft=null}go(v)},
+  logDate:v=>{selected=v;draft=null;go('log')},
+  select:v=>{selected=v;render()},
+  month:v=>{const[y,m]=month.split('-').map(Number);month=iso(Date.UTC(y,m-1+Number(v),1)).slice(0,7);render()},
+  start:v=>act({action:'log',date:v},'Period start saved.'),
+  end:v=>act({action:'end_period',date:v},'Period end saved.'),
+  removeStart:v=>confirm('Remove this period start?')&&act({action:'delete_period',date:v},'Removed.'),
+  pick:(v,el)=>{keepDraft();const k=el.dataset.k;if(k==='symptoms')draft.symptoms=draft.symptoms.includes(v)?draft.symptoms.filter(x=>x!==v):draft.symptoms.concat(v);else if(k==='pain')draft.pain=Number(v);else draft[k]=draft[k]===v?'':v;const y=window.scrollY;render();window.scrollTo(0,y)},
+  saveLog:()=>{keepDraft();const{exists,...entry}=draft;selected=entry.date;act({action:'checkin',...entry},'Log saved.')},
+  deleteLog:v=>confirm('Delete this log?')&&act({action:'delete_checkin',date:v},'Deleted.'),
+  deleteNote:v=>confirm('Delete this note?')&&act({action:'journal_delete',id:v}),
+  rename:()=>{const name=prompt('New name',S.profile_name);if(name)act({action:'rename_profile',name},'Renamed.')},
+  deleteProfile:()=>confirm('Delete '+S.profile_name+' and all their records?')&&act({action:'delete_profile'},'Profile deleted.'),
+  wipe:()=>confirm('Permanently delete every profile and record? This cannot be undone.')&&act({action:'delete_account',confirm:'DELETE'},'All data deleted.'),
+  export:()=>act({action:'export'},'Sent. Check your chat with the bot.'),
+  print:()=>window.print(),
+  csv:()=>{const cell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'},cols=['date','mood','flow','pain','symptoms','discharge','sex','temp','weight','sleep','water','notes'];
+    const rows=[['type',...cols],...S.starts.map(x=>['period_start',x]),...Object.values(S.ends).map(x=>['period_end',x]),...S.checkins.map(e=>['log',...cols.map(c=>c==='symptoms'?(e[c]||[]).join(' '):e[c])])];
+    download('cycleynest-data.csv',rows.map(r=>r.map(cell).join(',')).join('\n'),'text/csv')},
+  backup:()=>download('cycleynest-'+GUEST_ACCOUNT.username+'-backup.json',JSON.stringify({format:'cycleynest-guest-backup-v1',exported_at:new Date().toISOString(),account:GUEST_ACCOUNT},null,2),'application/json')
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el)ACTIONS[el.dataset.act](el.dataset.v,el)});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const form=e.target,data=Object.fromEntries(new FormData(form));
+  if(form.id==='guestForm')return enterGuest(data.username).catch(err=>notify(err.message));
+  if(form.id==='profileForm'){if(await act({action:'create_profile',name:data.name},'Profile added.'))go('today');return}
+  if(form.id==='journalForm')return act({action:'journal_add',text:data.text},'Note saved.');
+  const numbers={cycle_length:Number(data.cycle_length),period_length:Number(data.period_length)};
+  if(form.id==='onboardForm')return act({action:'onboard',...numbers,goal:data.goal,last_period:data.last_period},'All set.');
+  if(form.id==='settingsForm')return act({action:'settings',...numbers,goal:data.goal,...(GUEST_MODE?{}:{remind:!!data.remind,remind_fertile:!!data.remind_fertile,remind_log:!!data.remind_log})},'Saved.');
+});
+document.addEventListener('change',async e=>{
+  if(e.target.id==='profileSelect'){selected=null;month=null;draft=null;act({action:'switch_profile',profile_id:e.target.value})}
+  if(e.target.id==='logDateInput'&&e.target.value&&e.target.value<=S.today){selected=e.target.value;draft=null;render()}
+  if(e.target.id==='restore'&&e.target.files[0]){
+    try{const data=JSON.parse(await e.target.files[0].text()),account=data.account;
+      if(data.format!=='cycleynest-guest-backup-v1'||!Array.isArray(account?.profiles)||!account.profiles.length)throw 0;
+      if(!confirm('Replace the data for this guest with the backup?'))return;
+      GUEST_ACCOUNT={...account,username:GUEST_ACCOUNT.username};await guestSave();S=guestState();render();notify('Backup restored.')}
+    catch(_){notify('That file is not a Cycleynest backup.')}
+  }
+});
+
+/* ---------- start ---------- */
+async function getInitData(){for(let i=0;i<30;i++){const app=window.Telegram&&window.Telegram.WebApp;if(app&&app.initData)return app.initData;await new Promise(r=>setTimeout(r,100))}return ''}
+async function enterGuest(username){
+  const clean=String(username||'').trim().toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(clean))throw new Error('Choose 3–20 letters, numbers or underscores.');
+  GUEST_ACCOUNT=(await guestGetAll()).find(x=>x.username===clean)||{username:clean};
+  if(!Array.isArray(GUEST_ACCOUNT.profiles)||!GUEST_ACCOUNT.profiles.length){const a=GUEST_ACCOUNT;a.profiles=[{...blank('default','My Cycle'),cycle_length:a.cycle_length||28,period_length:a.period_length||5,starts:a.starts||[],checkins:a.checkins||[],journal:a.journal||[]}]}
+  GUEST_ACCOUNT.active_profile_id=guestProfile().id;await guestSave();$('gate').classList.add('hidden');S=guestState();render();
+}
+async function boot(){
+  if(GUEST_MODE){
+    try{GUEST_DB=await openGuestDB();const all=await guestGetAll();
+      $('gate').innerHTML=`<div class="card"><h2>Welcome to Cycleynest 🌸</h2><p class="muted">Use it without an account. Guest profiles are not accounts and do not sync between devices. Clearing browser data or losing this device can erase it.</p><form id="guestForm"><label>Choose a username<input name="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required></label><p><button class="primary">Continue as guest</button></p></form><div class="chips">${all.map(a=>button('@'+esc(a.username),'guest',a.username)).join('')}</div></div>`;
+      ACTIONS.guest=v=>enterGuest(v).catch(e=>notify(e.message));$('gate').classList.remove('hidden');
+      if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}
+    catch(e){$('view').textContent='This browser could not open local storage. Turn private browsing off and try again.'}
+    return;
+  }
+  if(tg){tg.ready();tg.expand()}
+  INIT_DATA=await getInitData();
+  if(!INIT_DATA){$('view').innerHTML='<div class="card"><h2>Open in Telegram</h2><p>Open this from the Cycleynest bot, or <a href="/web">use guest mode</a>.</p></div>';return}
+  try{S=await rpc({action:'state',tz:TZ});render()}catch(e){$('view').innerHTML='<div class="card"><p>'+esc(ERRORS[e.message]||'Could not load your tracker. Close and reopen it.')+'</p></div>'}
+}
+boot();
+</script>
+</body>
+</html>
