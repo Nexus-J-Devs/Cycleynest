@@ -52,3 +52,39 @@ def test_reminders_and_webhook_are_scoped_to_private_account_records():
     assert 'int(chat)!=int(sender)' in src
     assert 'if not CRON_SECRET or not hmac.compare_digest' in src
     assert 'def run_reminders()' in src
+
+def test_period_start_can_be_removed_without_affecting_other_dates():
+    d=app._empty_account()
+    d["profiles"]["default"]["starts"]=["2026-10-01","2026-11-01","2026-12-01"]
+    status,_,changed=app._mutate(d,{"action":"delete_period_start","date":"2026-11-01"})
+    assert status==200 and changed
+    assert d["profiles"]["default"]["starts"]==["2026-10-01","2026-12-01"]
+    assert app._mutate(d,{"action":"delete_period_start","date":"2026-09-01"})[0]==404
+
+def test_vercel_rewrite_paths_are_normalized():
+    assert app._route("/api/index?r=webhook")=="/webhook"
+    assert app._route("/api/index?r=manifest")=="/manifest.webmanifest"
+    assert app._route("/api/index?r=sw")=="/sw.js"
+    assert app._route("/webhook")=="/webhook"
+
+def test_export_requires_verified_telegram_user_and_omits_chat_id():
+    account=app._empty_account()
+    account["telegram_chat_id"]=123456
+    account["profiles"]["default"]["starts"]=["2026-12-01"]
+    raw=json.dumps(account,separators=(",",":"),ensure_ascii=False)
+    with patch.object(app,"verify_init_data",side_effect=int), patch.object(app,"_load_raw",return_value=raw), patch.object(app,"_today",return_value=date(2026,12,29)):
+        status,out=app.rpc(b'{"action":"export"}',"101")
+    assert status==200 and out["format"]=="cycleynest-backup-v1"
+    assert out["profiles"]["default"]["starts"]==["2026-12-01"]
+    assert "telegram_chat_id" not in out and "telegram_chat_id" not in out["profiles"]["default"]
+    with patch.object(app,"verify_init_data",return_value=None):
+        assert app.rpc(b'{"action":"export"}',"")[0]==401
+
+def test_authenticated_user_can_delete_all_cycleynest_data():
+    with patch.object(app,"verify_init_data",side_effect=int), patch.object(app,"_redis",return_value=1) as redis:
+        status,out=app.rpc(b'{"action":"delete_account"}',"101")
+    assert status==200 and out=={"deleted":True}
+    redis.assert_called_once_with("DEL","cycleynest:user:101")
+    with patch.object(app,"verify_init_data",return_value=None), patch.object(app,"_redis") as redis:
+        assert app.rpc(b'{"action":"delete_account"}',"")[0]==401
+        redis.assert_not_called()
